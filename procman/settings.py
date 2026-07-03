@@ -5,6 +5,8 @@ On Windows QSettings persists to HKCU\\Software\\QtProcMan — so preferences
 """
 from __future__ import annotations
 
+import secrets
+
 from PySide6.QtCore import QSettings
 
 from .theme import DEFAULT_THEME, THEMES
@@ -13,6 +15,9 @@ _ORG = "QtProcMan"
 _APP = "QtProcMan"
 
 DEFAULT_INTERVAL_MS = 1000
+DEFAULT_MCP_PORT = 8765
+_MCP_PORT_MIN = 1024
+_MCP_PORT_MAX = 65535
 # (label, milliseconds) — offered in the Settings dialog.
 INTERVAL_CHOICES: list[tuple[str, int]] = [
     ("0.5 seconds", 500),
@@ -24,8 +29,9 @@ INTERVAL_CHOICES: list[tuple[str, int]] = [
 
 
 class AppSettings:
-    def __init__(self):
-        self._s = QSettings(_ORG, _APP)
+    def __init__(self, settings: QSettings | None = None):
+        # Tests inject an isolated QSettings; production uses the native store.
+        self._s = settings if settings is not None else QSettings(_ORG, _APP)
 
     # ── theme ──────────────────────────────────────────────────────────────────
     def theme(self) -> str:
@@ -52,6 +58,39 @@ class AppSettings:
 
     def set_geometry(self, data) -> None:
         self._s.setValue("geometry", data)
+
+    # ── MCP server ─────────────────────────────────────────────────────────────
+    def mcp_enabled(self) -> bool:
+        value = self._s.value("mcp/enabled", False)
+        if isinstance(value, str):            # INI backend stores as string
+            return value.lower() in ("true", "1", "yes")
+        return bool(value)
+
+    def set_mcp_enabled(self, enabled: bool) -> None:
+        self._s.setValue("mcp/enabled", bool(enabled))
+
+    def mcp_port(self) -> int:
+        try:
+            port = int(self._s.value("mcp/port", DEFAULT_MCP_PORT))
+        except (TypeError, ValueError):
+            return DEFAULT_MCP_PORT
+        return port if _MCP_PORT_MIN <= port <= _MCP_PORT_MAX else DEFAULT_MCP_PORT
+
+    def set_mcp_port(self, port: int) -> None:
+        self._s.setValue("mcp/port", int(port))
+
+    def mcp_token(self) -> str:
+        """Return the bearer token, generating a durable one on first access."""
+        token = self._s.value("mcp/token", "")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            self._s.setValue("mcp/token", token)
+        return token
+
+    def regenerate_mcp_token(self) -> str:
+        token = secrets.token_urlsafe(32)
+        self._s.setValue("mcp/token", token)
+        return token
 
     # ── persistence ────────────────────────────────────────────────────────────
     def sync(self) -> None:

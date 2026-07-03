@@ -21,9 +21,11 @@ themeable Fluent-inspired UI.
 | **App Data** | Browse per-application folders under Roaming, Local, LocalLow and ProgramData, sized and sorted — right-click → Open in Explorer. |
 | **Registry** | An **Explorer** for the registry locations where Windows records applications (Uninstall, App Paths, Run/RunOnce, Classes), plus an **Issues** scan that flags entries whose target is gone. |
 | **Broken Links** | Start Menu / Desktop shortcuts whose target executable no longer exists. |
+| **MCP** | Turn on a local [Model Context Protocol](https://modelcontextprotocol.io) server so an AI assistant can read your machine's live metrics, processes, connections and scan results. Binds to `127.0.0.1` only, gated by a bearer token, **off by default**. Copy-paste setup for Claude Code, GitHub Copilot, OpenAI Codex or any generic MCP client. Data tools are read-only; operations (kill / cleanup) require your explicit in-app approval and are currently mocked. |
 
 > **The scanners never modify or delete anything.** They only report what you may want
 > to review and clean up yourself. Removal actions are intentionally disabled (read-only by design).
+> The MCP server is the same: read-only data, and any operation it requests waits for a human to approve it in the app.
 
 ### Also
 
@@ -50,13 +52,91 @@ High Contrast theme:
 
 ![High Contrast](docs/screenshots/08-high-contrast.png)
 
+## AI agents & MCP
+
+The **MCP** tab turns the app into a local [Model Context Protocol](https://modelcontextprotocol.io)
+server, so an AI coding agent can inspect your machine's live state and scan results
+as first-class tools — and, with your explicit approval, request actions.
+
+**Security model — safe by default:**
+
+- **Localhost only.** The server binds to `127.0.0.1` and the host is *not*
+  configurable. Nothing is exposed to your network.
+- **Bearer token.** Every request must send `Authorization: Bearer <token>`.
+  The token is generated once and can be copied or regenerated from the tab.
+- **Off by default.** You flip *Enable server* yourself; the choice is remembered.
+- **Read-only data, human-approved actions.** Data tools only observe. Any
+  mutating operation is gated behind an in-app approval (see below).
+
+### Tools exposed
+
+| Kind | Tools |
+| --- | --- |
+| **Read-only data** | `get_system_metrics`, `list_processes`, `get_process`, `list_connections` |
+| **Read-only scans** | `scan_threats`, `scan_disk_cleanup`, `scan_appdata`, `scan_registry`, `scan_broken_links` |
+| **Operation requests** (human-in-the-loop) | `request_kill_process`, `request_disk_cleanup`, `request_registry_cleanup`, `request_link_cleanup` |
+| **Polling** | `get_operation_status`, `list_pending_operations` |
+
+### Human-in-the-loop operations
+
+A `request_*` tool **never acts on its own.** It enqueues an approval request,
+raises a system-tray notification, and returns `{"status": "pending", "request_id": …}`.
+The request appears in the tab's **approvals queue** where you click *Approve* or
+*Deny*; the agent learns the outcome by polling `get_operation_status`.
+
+> Operations are currently **mocked** — approving one records what it *would* have
+> done (e.g. `MOCK: would have killed PID 1234`) and changes nothing on your system.
+> The full human-in-the-loop path is real; only the final effect is a no-op.
+
+### Connect an agent
+
+Enable the server, then copy the ready-made config from the tab (the port and
+token are filled in live). The formats below use the default port `8765`; replace
+`<TOKEN>` with the value shown in the tab.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http qttaskmanager http://127.0.0.1:8765/mcp \
+  --header "Authorization: Bearer <TOKEN>"
+```
+
+**GitHub Copilot** (`.vscode/mcp.json` — VS Code uses the `servers` key):
+
+```json
+{
+  "servers": {
+    "qttaskmanager": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp",
+      "headers": { "Authorization": "Bearer <TOKEN>" }
+    }
+  }
+}
+```
+
+**OpenAI Codex** (`~/.codex/config.toml` — token comes from an env var):
+
+```toml
+[mcp_servers.qttaskmanager]
+url = "http://127.0.0.1:8765/mcp"
+bearer_token_env_var = "QTM_MCP_TOKEN"
+```
+
+Then set `QTM_MCP_TOKEN` to the token before launching Codex.
+
+**Any other MCP client** — point it at the Streamable HTTP endpoint
+`http://127.0.0.1:8765/mcp` and send the `Authorization: Bearer <TOKEN>` header.
+The tab also offers a generic `mcpServers` JSON block.
+
 ## Requirements
 
 - **Windows** (the scanners use the registry, AppData roots, the Recycle Bin and `.lnk` shortcuts).
 - **Python ≥ 3.14**
 - [`uv`](https://docs.astral.sh/uv/) (recommended) for dependency management.
 
-Dependencies: `pyside6 >= 6.7`, `psutil >= 5.9`.
+Dependencies: `pyside6 >= 6.7`, `psutil >= 5.9`, `mcp >= 1.2` (the MCP server;
+pulls in `uvicorn`, `anyio` and `httpx`).
 
 ## Run
 
@@ -114,6 +194,12 @@ procman/
   registry_explorer.py   read-only application-registry browser
   theme.py + styles/app.qss   themeable QSS (Dark / High Contrast / Lilac)
   settings.py + settings_dialog.py   persisted preferences
+  mcp_tab.py         MCP tab — server controls, client setup, approvals queue
+  mcp_server.py      FastMCP app, bearer-token middleware, uvicorn manager
+  mcp_data.py        pure-psutil read-only views for the MCP tools (no Qt)
+  mcp_approvals.py   thread-safe human-in-the-loop approval broker (mocked exec)
+  mcp_instructions.py   per-client (Claude Code / Copilot / Codex) setup snippets
+tests/               stdlib unittest suite (run: python -m unittest discover -s tests)
 ```
 
 ## License
