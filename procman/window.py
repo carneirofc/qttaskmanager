@@ -5,7 +5,7 @@ from PySide6.QtCore import QThread, Signal, Slot, Qt, QThreadPool, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QMainWindow, QTabWidget, QStatusBar, QPushButton, QMessageBox, QApplication,
-    QDialog,
+    QDialog, QLabel, QSystemTrayIcon,
 )
 
 from .collector import CollectorWorker
@@ -16,9 +16,13 @@ from .registry_tab import RegistryTab
 from .links_tab import BrokenLinksTab
 from .appdata_tab import AppDataTab
 from .threat_tab import ThreatScanTab
+from .mcp_tab import McpTab
+from .mcp_server import McpServerManager
+from .mcp_approvals import ApprovalBroker
 from .theme import stylesheet, THEMES
 from .settings import AppSettings
 from .settings_dialog import SettingsDialog
+from .icon import app_icon
 from . import version
 
 
@@ -43,8 +47,13 @@ class MainWindow(QMainWindow):
         self._theme_actions: dict[str, QAction] = {}
         QApplication.instance().setStyleSheet(stylesheet(self._theme_name))
 
+        # Local MCP server + the human-in-the-loop approval broker it feeds.
+        self._broker = ApprovalBroker()
+        self._mcp_manager = McpServerManager(self._settings, self._broker)
+
         self._build_ui()
         self._build_menubar()
+        self._build_tray()
         self._start_worker(self._interval_ms)
 
         geo = self._settings.geometry()
@@ -54,6 +63,9 @@ class MainWindow(QMainWindow):
         # Kick off every read-only scan once the event loop is running so the
         # window paints first and the scans run in the background thread pool.
         QTimer.singleShot(0, self._run_all_scans)
+        # Start the MCP server after the window is up if the user left it enabled.
+        if self._settings.mcp_enabled():
+            QTimer.singleShot(0, self._mcp_manager.start)
 
     # ── UI ────────────────────────────────────────────────────────────────────
 
@@ -75,6 +87,16 @@ class MainWindow(QMainWindow):
             self._registry_tab, self._links_tab,
         )
 
+        # MCP server control + setup instructions + approvals queue.
+        self._mcp_tab = McpTab(self._settings, self._broker)
+        self._mcp_tab.start_requested.connect(self._mcp_manager.start)
+        self._mcp_tab.stop_requested.connect(self._mcp_manager.stop)
+        self._mcp_tab.restart_requested.connect(self._mcp_manager.restart)
+        self._mcp_manager.state_changed.connect(self._mcp_tab.set_running)
+        self._mcp_manager.state_changed.connect(self._on_mcp_state)
+        self._mcp_manager.error.connect(self._on_mcp_error)
+        self._broker.request_added.connect(self._notify_approval)
+
         self._tabs = QTabWidget()
         self._tabs.addTab(self._proc_tab, "Processes")
         self._tabs.addTab(self._conn_tab, "All Connections")
@@ -83,12 +105,17 @@ class MainWindow(QMainWindow):
         self._tabs.addTab(self._appdata_tab, "App Data")
         self._tabs.addTab(self._registry_tab, "Registry")
         self._tabs.addTab(self._links_tab, "Broken Links")
+        self._tabs.addTab(self._mcp_tab, "MCP")
         self._tabs.currentChanged.connect(self._on_tab_changed)
         self._tabs.tabBar().setCursor(Qt.PointingHandCursor)
         self.setCentralWidget(self._tabs)
 
         self._status_label = QStatusBar()
         self._status_label.showMessage("Starting…")
+
+        self._mcp_indicator = QLabel("MCP ○")
+        self._mcp_indicator.setToolTip("MCP server is stopped")
+        self._mcp_indicator.setStyleSheet("color: #888; padding: 0 8px;")
 
         self._btn_pause = QPushButton("Pause")
         self._btn_pause.setCheckable(True)
@@ -98,11 +125,62 @@ class MainWindow(QMainWindow):
         self._update_pause_tooltip()
 
         self.setStatusBar(self._status_label)
+        self._status_label.addPermanentWidget(self._mcp_indicator)
         self._status_label.addPermanentWidget(self._btn_pause)
 
     def _update_pause_tooltip(self) -> None:
         secs = self._interval_ms / 1000
         self._btn_pause.setToolTip(f"Pause / resume automatic refresh (every {secs:g} s)")
+
+    # ── MCP server + notifications ─────────────────────────────────────────────
+    def _build_tray(self) -> None:
+        """Minimal tray icon — used only to surface approval notifications."""
+        self._tray = None
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        self._tray = QSystemTrayIcon(app_icon(), self)
+        self._tray.setToolTip("Qt Task Manager")
+        self._tray.activated.connect(self._on_tray_activated)
+        self._tray.show()
+
+    def _on_tray_activated(self, reason) -> None:
+        if reason == QSystemTrayIcon.Trigger:   # single click
+            self._raise_to_mcp_tab()
+
+    def _raise_to_mcp_tab(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        self._tabs.setCurrentWidget(self._mcp_tab)
+
+    @Slot(bool)
+    def _on_mcp_state(self, running: bool) -> None:
+        if running:
+            self._mcp_indicator.setText("MCP ●")
+            self._mcp_indicator.setStyleSheet("color: #3fb950; padding: 0 8px;")
+            self._mcp_indicator.setToolTip(
+                f"MCP server listening at {self._mcp_manager.endpoint_url}"
+            )
+        else:
+            self._mcp_indicator.setText("MCP ○")
+            self._mcp_indicator.setStyleSheet("color: #888; padding: 0 8px;")
+            self._mcp_indicator.setToolTip("MCP server is stopped")
+
+    @Slot(str)
+    def _on_mcp_error(self, message: str) -> None:
+        self._mcp_tab.set_running(False)          # un-check the toggle
+        QMessageBox.warning(self, "MCP server", message)
+
+    @Slot(object)
+    def _notify_approval(self, req) -> None:
+        """An MCP client asked for an operation — alert the human."""
+        if self._tray is not None:
+            self._tray.showMessage(
+                "MCP approval requested",
+                f"{req.summary}\nApprove or deny it in the MCP tab.",
+                QSystemTrayIcon.Warning, 8000,
+            )
+        self._status_label.showMessage(f"MCP approval requested — {req.summary}", 8000)
 
     def _build_menubar(self) -> None:
         mb = self.menuBar()
@@ -308,6 +386,8 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         self._settings.set_geometry(self.saveGeometry())   # remember window size/pos
         self._settings.sync()
+
+        self._mcp_manager.stop()          # tear down the uvicorn daemon thread
 
         for tab in self._scan_tabs:       # signal any in-flight scan to stop
             tab.shutdown()
