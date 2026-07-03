@@ -21,9 +21,11 @@ themeable Fluent-inspired UI.
 | **App Data** | Browse per-application folders under Roaming, Local, LocalLow and ProgramData, sized and sorted — right-click → Open in Explorer. |
 | **Registry** | An **Explorer** for the registry locations where Windows records applications (Uninstall, App Paths, Run/RunOnce, Classes), plus an **Issues** scan that flags entries whose target is gone. |
 | **Broken Links** | Start Menu / Desktop shortcuts whose target executable no longer exists. |
+| **MCP** | Turn on a local [Model Context Protocol](https://modelcontextprotocol.io) server so an AI assistant can read your machine's live metrics, processes, connections and scan results. Binds to `127.0.0.1` only, gated by a bearer token, **off by default**. Copy-paste setup for Claude Code, GitHub Copilot, OpenAI Codex or any generic MCP client. Data tools are read-only; operations (kill / cleanup) require your explicit in-app approval and are currently mocked. |
 
 > **The scanners never modify or delete anything.** They only report what you may want
 > to review and clean up yourself. Removal actions are intentionally disabled (read-only by design).
+> The MCP server is the same: read-only data, and any operation it requests waits for a human to approve it in the app.
 
 ### Also
 
