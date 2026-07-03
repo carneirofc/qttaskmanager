@@ -62,68 +62,89 @@ class McpTab(QWidget):
         banner.setWordWrap(True)
         root.addWidget(banner)
 
-        root.addLayout(self._build_controls())
+        root.addWidget(self._build_controls())
         root.addWidget(self._build_instructions(), 1)
         root.addWidget(self._build_approvals(), 1)
 
-    def _build_controls(self) -> QGridLayout:
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(10)
-        grid.setVerticalSpacing(8)
+    @staticmethod
+    def _form_label(text: str) -> QLabel:
+        label = QLabel(text)
+        label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        return label
 
+    def _build_controls(self) -> QGroupBox:
+        box = QGroupBox("Server")
+        outer = QVBoxLayout(box)
+        outer.setSpacing(10)
+
+        # Header row: enable toggle on the left, live status on the right.
+        header = QHBoxLayout()
         self._enable = QCheckBox("Enable server")
         self._enable.setChecked(self._settings.mcp_enabled())
         self._enable.setCursor(Qt.PointingHandCursor)
         self._enable.toggled.connect(self._on_enable_toggled)
-        grid.addWidget(self._enable, 0, 0)
+        header.addWidget(self._enable)
+        header.addStretch(1)
+        self._status = QLabel()
+        self._status.setToolTip("Whether the MCP server is currently listening")
+        header.addWidget(self._status)
+        outer.addLayout(header)
 
-        grid.addWidget(QLabel("Port"), 0, 1, Qt.AlignRight)
+        # Aligned form: labels in column 0, controls stretch across column 1.
+        form = QGridLayout()
+        form.setHorizontalSpacing(10)
+        form.setVerticalSpacing(8)
+        form.setColumnStretch(1, 1)
+
+        # Port
+        form.addWidget(self._form_label("Port"), 0, 0)
         self._port = QSpinBox()
         self._port.setRange(1024, 65535)
         self._port.setValue(self._settings.mcp_port())
+        self._port.setFixedWidth(110)
         self._port.editingFinished.connect(self._on_port_changed)
-        grid.addWidget(self._port, 0, 2)
-
-        self._status = QLabel()
-        self._status.setToolTip("Whether the MCP server is currently listening")
-        grid.addWidget(self._status, 0, 3)
-        grid.setColumnStretch(4, 1)
-        self.set_running(False)
+        port_row = QHBoxLayout()
+        port_row.addWidget(self._port)
+        port_row.addStretch(1)
+        form.addLayout(port_row, 0, 1)
 
         # Endpoint
-        grid.addWidget(QLabel("Endpoint"), 1, 1, Qt.AlignRight)
+        form.addWidget(self._form_label("Endpoint"), 1, 0)
         self._endpoint = QLineEdit()
         self._endpoint.setReadOnly(True)
         self._endpoint.setFont(QFont(_MONO.split(",")[0]))
-        grid.addWidget(self._endpoint, 1, 2, 1, 2)
-        grid.addWidget(self._copy_button(lambda: self._endpoint.text()), 1, 4, Qt.AlignLeft)
+        ep_row = QHBoxLayout()
+        ep_row.addWidget(self._endpoint, 1)
+        ep_row.addWidget(self._copy_button(lambda: self._endpoint.text()))
+        form.addLayout(ep_row, 1, 1)
 
         # Token
-        grid.addWidget(QLabel("Token"), 2, 1, Qt.AlignRight)
+        form.addWidget(self._form_label("Token"), 2, 0)
         self._token = QLineEdit()
         self._token.setReadOnly(True)
         self._token.setEchoMode(QLineEdit.Password)
+        self._token.setFont(QFont(_MONO.split(",")[0]))
         self._token.setText(self._settings.mcp_token())
-        grid.addWidget(self._token, 2, 2, 1, 2)
-
-        row = QHBoxLayout()
         self._show_token = QCheckBox("Show")
         self._show_token.setCursor(Qt.PointingHandCursor)
         self._show_token.toggled.connect(
             lambda on: self._token.setEchoMode(
                 QLineEdit.Normal if on else QLineEdit.Password)
         )
-        row.addWidget(self._show_token)
-        row.addWidget(self._copy_button(lambda: self._settings.mcp_token()))
         regen = QPushButton("Regenerate")
         regen.setCursor(Qt.PointingHandCursor)
         regen.setToolTip("Issue a new token (clients must be reconfigured)")
         regen.clicked.connect(self._on_regenerate)
-        row.addWidget(regen)
-        row.addStretch(1)
-        grid.addLayout(row, 2, 4)
+        tok_row = QHBoxLayout()
+        tok_row.addWidget(self._token, 1)
+        tok_row.addWidget(self._show_token)
+        tok_row.addWidget(self._copy_button(lambda: self._settings.mcp_token()))
+        tok_row.addWidget(regen)
+        form.addLayout(tok_row, 2, 1)
 
-        return grid
+        outer.addLayout(form)
+        self.set_running(False)
+        return box
 
     def _copy_button(self, getter) -> QPushButton:
         btn = QPushButton("Copy")
