@@ -191,7 +191,7 @@ def scan_disk_cleanup(cancel: Event, progress: Callable[[str], None]) -> list[di
             if os.path.isfile(path):
                 size, files, skipped = os.path.getsize(path), 1, 0
             else:
-                size, files, skipped = dir_size(path, cancel, progress)
+                size, files, skipped, _newest = dir_size(path, cancel, progress)
         except OSError:
             size, files, skipped = 0, 0, 1
 

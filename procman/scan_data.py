@@ -115,14 +115,16 @@ def path_missing(path: str) -> bool:
         return False
 
 
-def dir_size(path: str, cancel, progress=None) -> tuple[int, int, int]:
-    """Recursive (bytes, files, skipped) for a directory tree.
+def dir_size(path: str, cancel, progress=None) -> tuple[int, int, int, float]:
+    """Recursive (bytes, files, skipped, newest_mtime) for a directory tree.
 
     Iterative os.scandir DFS — does not follow symlinks/junctions (avoids cycles
     and double counting), polls the cancel Event, and tallies every access error
-    as 'skipped' instead of aborting.
+    as 'skipped' instead of aborting. newest_mtime is the greatest file
+    st_mtime seen (0.0 when the tree holds no readable files).
     """
     total = files = skipped = 0
+    newest = 0.0
     stack = [path]
     while stack:
         if cancel.is_set():
@@ -146,8 +148,11 @@ def dir_size(path: str, cancel, progress=None) -> tuple[int, int, int]:
                             continue
                         stack.append(entry.path)
                     elif entry.is_file(follow_symlinks=False):
-                        total += entry.stat(follow_symlinks=False).st_size
+                        st = entry.stat(follow_symlinks=False)
+                        total += st.st_size
                         files += 1
+                        if st.st_mtime > newest:
+                            newest = st.st_mtime
                 except OSError:
                     skipped += 1
-    return total, files, skipped
+    return total, files, skipped, newest
