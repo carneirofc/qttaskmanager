@@ -164,6 +164,26 @@ class AnyColumnFilter(QSortFilterProxyModel):
         super().__init__(parent)
         self.setSortRole(SORT_ROLE)
 
+    def lessThan(self, left: QModelIndex, right: QModelIndex) -> bool:
+        """Compare SORT_ROLE values in Python rather than via QVariant.
+
+        Qt's default QVariant comparison mis-orders integers that straddle the
+        32-bit boundary: a value ≤ 2**31-1 marshals to a different variant type
+        than a larger one, and the cross-type '<' can return the wrong result
+        (e.g. 2048 < 11_166_914_969 → False), pinning small rows in place. Byte
+        sizes routinely exceed 2**31, so we compare the raw Python objects, which
+        order arbitrary-precision ints correctly; mixed/unorderable types fall
+        back to a stable string comparison.
+        """
+        model = self.sourceModel()
+        role = self.sortRole()
+        lv = model.data(left, role)
+        rv = model.data(right, role)
+        try:
+            return lv < rv
+        except TypeError:
+            return str(lv) < str(rv)
+
     def filterAcceptsRow(self, src_row: int, src_parent: QModelIndex) -> bool:
         rx = self.filterRegularExpression()
         if not rx.pattern():
