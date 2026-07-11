@@ -6,6 +6,9 @@ Live processes and network connections, plus a set of **read-only** system scann
 (disk cleanup, App Data, registry hygiene and broken shortcuts) — all behind a clean,
 themeable Fluent-inspired UI.
 
+📖 **Documentation:** <https://carneirofc.github.io/qttaskmanager/> ·
+⬇️ **Download:** [Releases](https://github.com/carneirofc/qttaskmanager/releases)
+
 ![Processes tab](docs/screenshots/01-processes.png)
 
 ---
@@ -128,6 +131,24 @@ Then set `QTM_MCP_TOKEN` to the token before launching Codex.
 **Any other MCP client** — point it at the Streamable HTTP endpoint
 `http://127.0.0.1:8765/mcp` and send the `Authorization: Bearer <TOKEN>` header.
 The tab also offers a generic `mcpServers` JSON block.
+
+## Documentation
+
+Full documentation — installation, a guide for every tab, the MCP server, the
+architecture and build instructions — lives at
+**<https://carneirofc.github.io/qttaskmanager/>**.
+
+The site is a [Docusaurus](https://docusaurus.io/) project under [`website/`](website/);
+pushing changes there to `master` republishes it via
+[`.github/workflows/docs.yml`](.github/workflows/docs.yml). To preview it locally:
+
+```bash
+cd website
+npm install
+npm start
+```
+
+> One-time repo setup for publishing: **Settings → Pages → Source = GitHub Actions**.
 
 ## Requirements
 

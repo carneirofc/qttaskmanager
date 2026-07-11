@@ -1,0 +1,35 @@
+/**
+ * Global theme overrides for the Qt Task Manager docs.
+ * The accent tracks the application's default Dark-theme accent (#0078d4).
+ */
+
+:root {
+  --ifm-color-primary: #0067c0;
+  --ifm-color-primary-dark: #005cad;
+  --ifm-color-primary-darker: #0057a3;
+  --ifm-color-primary-darkest: #004886;
+  --ifm-color-primary-light: #0f74d0;
+  --ifm-color-primary-lighter: #1a7bd6;
+  --ifm-color-primary-lightest: #3a8fe0;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode: brighter accent so links read on the near-black surface. */
+[data-theme='dark'] {
+  --ifm-color-primary: #4aa3ea;
+  --ifm-color-primary-dark: #2b90e0;
+  --ifm-color-primary-darker: #1f87da;
+  --ifm-color-primary-darkest: #0f74d0;
+  --ifm-color-primary-light: #66b2ee;
+  --ifm-color-primary-lighter: #79bcf0;
+  --ifm-color-primary-lightest: #a3d0f5;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+/* Screenshots read better with a subtle frame in both themes. */
+.markdown img {
+  border-radius: 8px;
+  border: 1px solid var(--ifm-toc-border-color);
+  max-width: 100%;
+}

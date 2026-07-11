@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- **Documentation site** — an extensive [Docusaurus](https://docusaurus.io/) site
+  under `website/` covering installation, a guide for every tab, the MCP server,
+  the architecture and build instructions. Published to GitHub Pages
+  (<https://carneirofc.github.io/qttaskmanager/>) by a new `docs` GitHub Actions
+  workflow on every push under `website/`.
+- **In-app documentation links** — a **Help › Documentation** menu item and a
+  **Help › Source on GitHub** item (opening the docs site / repository), plus a
+  Documentation link in the About dialog. URLs are centralized in `procman/links.py`.
+
+### Changed
+- **More in-app help.** The live Processes and All Connections tabs gained the same
+  read-only help banner the scan tabs already had; the All Connections columns and
+  filter now carry tooltips; menu commands show a one-line description in the status
+  bar on hover; the Settings dialog explains its theme and refresh-interval choices.
+
+### Fixed
+- Removed pre-existing lint errors (unused imports/variable, an ambiguous variable
+  name) so `ruff check .` is clean.
+
+### Internal
+- Small optimizations: dropped an unused module-level stylesheet build in
+  `theme.py`, share a single monospace `QFont` and initialize the note-label map
+  once in the MCP tab, and centralize repository/documentation URLs.
 
 ## [0.3.0] - 2026-07-09
 ### Added
