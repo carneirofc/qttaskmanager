@@ -130,7 +130,6 @@ def _suspicious_dirs() -> list[str]:
     env = os.environ.get
     j = os.path.join
     local = env("LOCALAPPDATA", "")
-    roaming = env("APPDATA", "")
     userprofile = env("USERPROFILE", "")
     windir = env("SystemRoot", r"C:\Windows")
     dirs = [
@@ -431,11 +430,11 @@ def scan_threats(cancel: Event, progress: Callable[[str], None]) -> list[dict]:
                 if r.port in _SUSPICIOUS_PORTS and r.port not in seen_ports:
                     sus_ports.append((r.port, _SUSPICIOUS_PORTS[r.port]))
                     seen_ports.add(r.port)
-            l = getattr(c, "laddr", None)
-            if status == psutil.CONN_LISTEN and l and l.port in _SUSPICIOUS_PORTS \
-                    and l.port not in seen_ports:
-                sus_ports.append((l.port, _SUSPICIOUS_PORTS[l.port]))
-                seen_ports.add(l.port)
+            laddr = getattr(c, "laddr", None)
+            if status == psutil.CONN_LISTEN and laddr and laddr.port in _SUSPICIOUS_PORTS \
+                    and laddr.port not in seen_ports:
+                sus_ports.append((laddr.port, _SUSPICIOUS_PORTS[laddr.port]))
+                seen_ports.add(laddr.port)
 
         sig_label, sig_bad = _classify_signature(exe, trusted)
 

@@ -25,6 +25,7 @@ from .mcp_instructions import client_instructions
 from .mcp_approvals import ApprovalRequest
 
 _MONO = "Consolas, 'Cascadia Mono', 'Courier New', monospace"
+_MONO_FAMILY = _MONO.split(",")[0]
 
 
 class McpTab(QWidget):
@@ -37,7 +38,9 @@ class McpTab(QWidget):
         self._settings = settings
         self._broker = broker
         self._code_edits: dict[str, QTextEdit] = {}
+        self._note_labels: dict[str, QLabel] = {}
         self._pending_rows: dict[str, int] = {}   # request_id → table row
+        self._mono_font = QFont(_MONO_FAMILY)     # one shared font for all mono fields
 
         self._build_ui()
         self._refresh_endpoint()
@@ -112,7 +115,7 @@ class McpTab(QWidget):
         form.addWidget(self._form_label("Endpoint"), 1, 0)
         self._endpoint = QLineEdit()
         self._endpoint.setReadOnly(True)
-        self._endpoint.setFont(QFont(_MONO.split(",")[0]))
+        self._endpoint.setFont(self._mono_font)
         ep_row = QHBoxLayout()
         ep_row.addWidget(self._endpoint, 1)
         ep_row.addWidget(self._copy_button(lambda: self._endpoint.text()))
@@ -123,7 +126,7 @@ class McpTab(QWidget):
         self._token = QLineEdit()
         self._token.setReadOnly(True)
         self._token.setEchoMode(QLineEdit.Password)
-        self._token.setFont(QFont(_MONO.split(",")[0]))
+        self._token.setFont(self._mono_font)
         self._token.setText(self._settings.mcp_token())
         self._show_token = QCheckBox("Show")
         self._show_token.setCursor(Qt.PointingHandCursor)
@@ -168,7 +171,7 @@ class McpTab(QWidget):
             note.setStyleSheet("color: #888;")
             code = QTextEdit()
             code.setReadOnly(True)
-            code.setFont(QFont(_MONO.split(",")[0]))
+            code.setFont(self._mono_font)
             code.setLineWrapMode(QTextEdit.NoWrap)
             self._code_edits[label] = code
             copy = self._copy_button(lambda _c=code: _c.toPlainText())
@@ -179,7 +182,6 @@ class McpTab(QWidget):
             row.addStretch(1)
             row.addWidget(copy)
             lay.addLayout(row)
-            self._note_labels = getattr(self, "_note_labels", {})
             self._note_labels[label] = note
             self._inner.addTab(page, label)
         return box

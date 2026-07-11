@@ -1,8 +1,8 @@
 """Main application window."""
 import psutil
 
-from PySide6.QtCore import QThread, Signal, Slot, Qt, QThreadPool, QTimer
-from PySide6.QtGui import QAction, QActionGroup
+from PySide6.QtCore import QThread, Signal, Slot, Qt, QThreadPool, QTimer, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices
 from PySide6.QtWidgets import (
     QMainWindow, QTabWidget, QStatusBar, QPushButton, QMessageBox, QApplication,
     QDialog, QLabel, QSystemTrayIcon,
@@ -24,6 +24,7 @@ from .settings import AppSettings
 from .settings_dialog import SettingsDialog
 from .icon import app_icon
 from . import version
+from . import links
 
 
 class MainWindow(QMainWindow):
@@ -187,43 +188,63 @@ class MainWindow(QMainWindow):
 
         file_menu = mb.addMenu("&File")
         act_settings = QAction("&Settings…", self)
+        act_settings.setStatusTip("Change the theme and the live-refresh interval")
         act_settings.triggered.connect(self._open_settings)
         file_menu.addAction(act_settings)
         file_menu.addSeparator()
         act_exit = QAction("E&xit", self)
+        act_exit.setStatusTip("Close Qt Task Manager")
         act_exit.triggered.connect(self.close)
         file_menu.addAction(act_exit)
 
         tools = mb.addMenu("&Tools")
-        for label, tab in (
-            ("Scan &Threats",      self._threat_tab),
-            ("Scan &Disk Cleanup", self._disk_tab),
-            ("Scan &App Data",     self._appdata_tab),
-            ("Scan &Registry",     self._registry_tab),
-            ("Scan Broken &Links", self._links_tab),
+        for label, tip, tab in (
+            ("Scan &Threats",      "Heuristic threat scan of running processes (read-only)", self._threat_tab),
+            ("Scan &Disk Cleanup", "Size well-known cache / temp locations (read-only)", self._disk_tab),
+            ("Scan &App Data",     "List per-application data folders (read-only)", self._appdata_tab),
+            ("Scan &Registry",     "Flag registry entries whose target is gone (read-only)", self._registry_tab),
+            ("Scan Broken &Links", "Find shortcuts whose target is missing (read-only)", self._links_tab),
         ):
             act = QAction(label, self)
+            act.setStatusTip(tip)
             act.triggered.connect(lambda _=False, t=tab: self._show_and_scan(t))
             tools.addAction(act)
         tools.addSeparator()
         act_all = QAction("Run &All Scans", self)
+        act_all.setStatusTip("Run every read-only scanner at once")
         act_all.triggered.connect(self._run_all_scans)
         tools.addAction(act_all)
 
         view = mb.addMenu("&View")
         theme_menu = view.addMenu("&Theme")
+        theme_menu.setStatusTip("Switch the colour theme (applied instantly, remembered)")
         group = QActionGroup(self)
         group.setExclusive(True)
         for name in THEMES:
             act = QAction(name, self, checkable=True)
             act.setChecked(name == self._theme_name)
+            act.setStatusTip(f"Use the {name} theme")
             act.triggered.connect(lambda _=False, n=name: self._apply_theme(n))
             group.addAction(act)
             theme_menu.addAction(act)
             self._theme_actions[name] = act
 
         help_menu = mb.addMenu("&Help")
+        act_docs = QAction("&Documentation", self)
+        act_docs.setStatusTip(f"Open the online documentation — {links.DOCS_URL}")
+        act_docs.triggered.connect(
+            lambda: QDesktopServices.openUrl(QUrl(links.DOCS_URL))
+        )
+        help_menu.addAction(act_docs)
+        act_repo = QAction("Source on &GitHub", self)
+        act_repo.setStatusTip(f"Open the source repository — {links.REPO_URL}")
+        act_repo.triggered.connect(
+            lambda: QDesktopServices.openUrl(QUrl(links.REPO_URL))
+        )
+        help_menu.addAction(act_repo)
+        help_menu.addSeparator()
         act_about = QAction("&About", self)
+        act_about.setStatusTip("Version, build details and links")
         act_about.triggered.connect(self._about)
         help_menu.addAction(act_about)
 
@@ -274,8 +295,9 @@ class MainWindow(QMainWindow):
             "<br><br>The scanners never modify or delete anything — they only "
             "report what you may want to review."
             "<br><br>Author: carneirofc<br>"
-            'Repository: <a href="https://github.com/carneirofc/qttaskmanager">'
-            "github.com/carneirofc/qttaskmanager</a>",
+            f'Documentation: <a href="{links.DOCS_URL}">{links.DOCS_URL}</a><br>'
+            f'Repository: <a href="{links.REPO_URL}">'
+            f'{links.REPO_URL.removeprefix("https://")}</a>',
         )
 
     # ── worker thread ─────────────────────────────────────────────────────────

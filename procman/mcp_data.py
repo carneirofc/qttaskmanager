@@ -6,9 +6,7 @@ machine. Safe to call from the MCP server's own daemon thread.
 """
 from __future__ import annotations
 
-import os
 import time
-from collections import defaultdict
 
 import psutil
 

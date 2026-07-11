@@ -7,6 +7,15 @@ from .proc_model import AnyColumnFilter, SORT_ROLE
 COLS = ["PID", "Name", "Local Addr", "Remote Addr", "State", "Family"]
 _STATE_COL = COLS.index("State")
 
+_COL_TIPS = {
+    "PID":         "Owning process ID (0 = no owning process could be resolved)",
+    "Name":        "Owning process name",
+    "Local Addr":  "Local IP address and port on this machine",
+    "Remote Addr": "Remote peer address and port (blank for listeners)",
+    "State":       "TCP state — established · listen · time_wait · close_wait · …",
+    "Family":      "Address family — IPv4 or IPv6",
+}
+
 _STATE_COLOR: dict[str, QColor] = {
     "established": QColor("#2d7a2d"),
     "listen":      QColor("#5aafff"),
@@ -29,8 +38,13 @@ class PortModel(QAbstractTableModel):
         return 0 if parent.isValid() else len(COLS)
 
     def headerData(self, section: int, orientation: Qt.Orientation, role=Qt.DisplayRole):
-        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
-            return COLS[section]
+        if orientation != Qt.Horizontal:
+            return None
+        name = COLS[section]
+        if role == Qt.DisplayRole:
+            return name
+        if role == Qt.ToolTipRole:
+            return _COL_TIPS.get(name)
         return None
 
     def data(self, index: QModelIndex, role=Qt.DisplayRole):

@@ -109,7 +109,3 @@ _QSS = _load_template()
 def stylesheet(name: str = DEFAULT_THEME) -> str:
     """Render the full QSS for the named theme (falls back to the default)."""
     return _QSS.substitute(THEMES.get(name, THEMES[DEFAULT_THEME]))
-
-
-# Backwards-compatible default stylesheet.
-DARK = stylesheet(DEFAULT_THEME)

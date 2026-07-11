@@ -63,6 +63,16 @@ class ProcessTab(QWidget):
         layout.setContentsMargins(12, 10, 12, 8)
         layout.setSpacing(8)
 
+        banner = QLabel(
+            "🛈  Live processes — sort any column, filter across all of them, and "
+            "select one or many. Right-click to inspect, open the file location or "
+            "kill. Selecting a row lists that process's connections below. Hover a "
+            "column header for what it means."
+        )
+        banner.setObjectName("scanBanner")
+        banner.setWordWrap(True)
+        layout.addWidget(banner)
+
         layout.addLayout(self._build_toolbar())
 
         splitter = QSplitter(Qt.Vertical)

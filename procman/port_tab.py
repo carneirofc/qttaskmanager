@@ -25,12 +25,23 @@ class ConnectionsTab(QWidget):
         layout.setContentsMargins(12, 10, 12, 8)
         layout.setSpacing(8)
 
+        banner = QLabel(
+            "🛈  Every live network connection on this machine — the owning process, "
+            "local and remote address, TCP state and IPv4/IPv6. Read-only; refreshes "
+            "with the process list. Hover a column header for what it means."
+        )
+        banner.setObjectName("scanBanner")
+        banner.setWordWrap(True)
+        layout.addWidget(banner)
+
         bar = QHBoxLayout()
         search = QLineEdit()
         search.setPlaceholderText("Filter by address, port, state, name…")
+        search.setToolTip("Filter across all columns (case-insensitive)")
         search.textChanged.connect(self._proxy.setFilterFixedString)
         self._lbl_count = QLabel("0 connections")
         self._lbl_count.setStyleSheet("color: #555;")
+        self._lbl_count.setToolTip("Connections visible in the current filter")
         bar.addWidget(search)
         bar.addWidget(self._lbl_count)
         layout.addLayout(bar)

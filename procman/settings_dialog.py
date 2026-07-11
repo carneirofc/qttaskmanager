@@ -19,8 +19,13 @@ class SettingsDialog(QDialog):
         self._theme = QComboBox()
         self._theme.addItems(list(THEMES))
         self._theme.setCurrentText(settings.theme())
+        self._theme.setToolTip("Colour theme — applied instantly and remembered")
 
         self._interval = QComboBox()
+        self._interval.setToolTip(
+            "How often the live process / connection list refreshes.\n"
+            "Shorter is more responsive but uses more CPU."
+        )
         for label, ms in INTERVAL_CHOICES:
             self._interval.addItem(label, ms)
         current = settings.interval_ms()
