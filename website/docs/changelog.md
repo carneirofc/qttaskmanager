@@ -15,6 +15,7 @@ The full, versioned changelog lives in the repository and follows
 
 ## Recent highlights
 
+- **0.3.1** — Documentation and app tooltips;
 - **0.3.0** — Disk Cleanup coverage roughly doubled to ~120 read-only locations;
   numeric columns now sort correctly above 2³¹.
 - **0.2.0** — App Data scan flags possibly-orphaned folders and *large & stale*
