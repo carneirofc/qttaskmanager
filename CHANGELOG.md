@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `scripts/screenshots.py` renders the documentation screenshots from an invented
+  Windows PC (`scripts/demo_machine.py`), on any platform and without showing data
+  from the machine it runs on.
+- A screenshot of the Threats tab in the README and the documentation site.
+
+### Changed
+- The redacted screenshots are replaced with readable ones, and the README feature
+  list covers the App Data hints and the Threats scan.
+
 ### Fixed
 - The app no longer fails to start when it is installed without the lockfile, or after
   upgrading it: `mcp` is limited to version 1, because version 2 removed the
