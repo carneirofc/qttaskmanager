@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The redacted screenshots are replaced with readable ones, and the README feature
   list covers the App Data hints and the Threats scan.
 
+### Fixed
+- The app no longer fails to start when it is installed without the lockfile, or after
+  upgrading it: `mcp` is limited to version 1, because version 2 removed the
+  `mcp.server.fastmcp` module the MCP server is built on.
+
 ## [0.3.1] - 2026-07-11
 ### Added
 - **Documentation site** — an extensive [Docusaurus](https://docusaurus.io/) site
