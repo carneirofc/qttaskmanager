@@ -3,13 +3,15 @@
 A fast, modern desktop task manager for Windows, built with **PySide6** and **psutil**.
 
 Live processes and network connections, plus a set of **read-only** system scanners
-(disk cleanup, App Data, registry hygiene and broken shortcuts) — all behind a clean,
-themeable Fluent-inspired UI.
+(threats, disk cleanup, App Data, registry hygiene and broken shortcuts) — all behind a
+clean, themeable Fluent-inspired UI.
 
 📖 **Documentation:** <https://carneirofc.github.io/qttaskmanager/> ·
 ⬇️ **Download:** [Releases](https://github.com/carneirofc/qttaskmanager/releases)
 
-![Processes tab](docs/screenshots/01-processes.png)
+![Processes tab sorted by CPU, with a selected Python server and its open connections listed below](docs/screenshots/01-processes.png)
+
+*Every screenshot shows the real interface running on invented data.*
 
 ---
 
@@ -17,11 +19,11 @@ themeable Fluent-inspired UI.
 
 | Tab | What it does |
 | --- | --- |
-| **Processes** | Live table — PID, name, CPU %, memory, threads, status, user, listening ports, full command line. Filter across every column, sort, multi-select, kill (single or batch), inspect details, open file location. Per-process connections shown in the panel below. |
+| **Processes** | Live table — PID, name, CPU %, memory, threads, status, user, local ports with their state, full command line. Filter across every column, sort, multi-select, kill (single or batch), inspect details, open file location. Per-process connections shown in the panel below. |
 | **All Connections** | Live view of every inet connection — local/remote address, state, IPv4/IPv6 — with instant filtering. |
 | **Threats** | On-demand heuristic scan that scores running processes for signs of attack, data theft, persistence or coin-mining — weighing process metadata, command line, network connections, Authenticode signature and autostart entries into a 0–100 risk score with per-rule findings. Read-only: it flags, never kills. |
 | **Disk Cleanup** | Read-only sizes of dozens of well-known cache/temp locations — Windows temp & shader caches, Windows Update & servicing, crash dumps, every Chromium browser plus Firefox, comms apps (Teams/Discord/Slack/…), and developer caches (pip, npm, uv, Gradle, NuGet, Cargo, Go, …) — each with a *safe to clear* / *review first* recommendation. |
-| **App Data** | Browse per-application folders under Roaming, Local, LocalLow and ProgramData, sized and sorted — right-click → Open in Explorer. |
+| **App Data** | Browse per-application folders under Roaming, Local, LocalLow and ProgramData, plus dot-folders in your profile — with size, age and hints for possibly *orphaned* or *large & stale* ones. Right-click → Open in Explorer. |
 | **Registry** | An **Explorer** for the registry locations where Windows records applications (Uninstall, App Paths, Run/RunOnce, Classes), plus an **Issues** scan that flags entries whose target is gone. |
 | **Broken Links** | Start Menu / Desktop shortcuts whose target executable no longer exists. |
 | **MCP** | Turn on a local [Model Context Protocol](https://modelcontextprotocol.io) server so an AI assistant can read your machine's live metrics, processes, connections and scan results. Binds to `127.0.0.1` only, gated by a bearer token, **off by default**. Copy-paste setup for Claude Code, GitHub Copilot, OpenAI Codex or any generic MCP client. Data tools are read-only; operations (kill / cleanup) require your explicit in-app approval and are currently mocked. |
@@ -39,21 +41,27 @@ themeable Fluent-inspired UI.
 
 ## Screenshots
 
-| All Connections | Disk Cleanup |
+| All Connections | Threats |
 | --- | --- |
-| ![Connections](docs/screenshots/02-connections.png) | ![Disk Cleanup](docs/screenshots/03-disk-cleanup.png) |
+| ![All Connections tab listing processes with local and remote addresses and TCP state](docs/screenshots/02-connections.png) | ![Threats tab with five flagged processes, their risk scores and findings](docs/screenshots/09-threats.png) |
 
-| App Data | Registry Explorer |
+| Disk Cleanup | App Data |
 | --- | --- |
-| ![App Data](docs/screenshots/04-appdata.png) | ![Registry](docs/screenshots/05-registry.png) |
+| ![Disk Cleanup tab with cache locations sorted by size and a recommendation for each](docs/screenshots/03-disk-cleanup.png) | ![App Data tab with folder sizes, ages and orphaned or stale hints](docs/screenshots/04-appdata.png) |
 
-| Broken Links | Lilac theme |
+| Registry Explorer | Broken Links |
 | --- | --- |
-| ![Broken Links](docs/screenshots/06-broken-links.png) | ![Lilac](docs/screenshots/07-lilac-theme.png) |
+| ![Registry Explorer showing the uninstall key of an installed application](docs/screenshots/05-registry.png) | ![Broken Links tab listing shortcuts whose target is missing](docs/screenshots/06-broken-links.png) |
 
-High Contrast theme:
+| Lilac theme | High Contrast theme |
+| --- | --- |
+| ![Processes tab in the Lilac theme](docs/screenshots/07-lilac-theme.png) | ![Disk Cleanup tab in the High Contrast theme](docs/screenshots/08-high-contrast.png) |
 
-![High Contrast](docs/screenshots/08-high-contrast.png)
+To render them again after a UI change, on any platform:
+
+```bash
+uv run python scripts/screenshots.py
+```
 
 ## AI agents & MCP
 
@@ -187,7 +195,7 @@ app icon and runs `pyside6-deploy` against `pysidedeploy.spec`.
 Main thread        UI, Qt event loop, model updates
   └─ Worker QThread     blocks on the collector future
        └─ Subprocess        psutil runs here (separate GIL)
-  └─ QThreadPool        on-demand scanners (disk / appdata / registry / links)
+  └─ QThreadPool        on-demand scanners (threats / disk / appdata / registry / links)
 ```
 
 - Process and connection collection runs in a **separate subprocess**
@@ -211,7 +219,7 @@ procman/
   proc_tab.py        Processes tab + per-process connection detail
   port_tab.py        All Connections tab
   scan_tab.py        shared base for the read-only scan tabs
-  disk_tab.py / appdata_tab.py / registry_tab.py / links_tab.py
+  threat_tab.py / disk_tab.py / appdata_tab.py / registry_tab.py / links_tab.py
   registry_explorer.py   read-only application-registry browser
   theme.py + styles/app.qss   themeable QSS (Dark / High Contrast / Lilac)
   settings.py + settings_dialog.py   persisted preferences
@@ -220,6 +228,7 @@ procman/
   mcp_data.py        pure-psutil read-only views for the MCP tools (no Qt)
   mcp_approvals.py   thread-safe human-in-the-loop approval broker (mocked exec)
   mcp_instructions.py   per-client (Claude Code / Copilot / Codex) setup snippets
+scripts/             screenshots rendered from an invented demo machine
 tests/               stdlib unittest suite (run: python -m unittest discover -s tests)
 ```
 

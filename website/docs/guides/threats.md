@@ -19,6 +19,8 @@ terminates a process; use the [Processes](./processes.md) tab if you decide to a
 Press **Scan threats** (or **Tools › Scan Threats**) to run it. Results are sorted
 by score, highest first.
 
+![Threats tab with flagged processes, risk scores and findings](/img/screenshots/09-threats.png)
+
 ## Columns
 
 | Column | Meaning |

@@ -67,6 +67,17 @@ Add a page under `website/docs/` and list it in `website/sidebars.js`. Pushing
 `website/` changes to `master` republishes the site via
 `.github/workflows/docs.yml`.
 
+## Screenshots
+
+The pictures in the README and on this site show the real interface on invented
+data. `scripts/demo_machine.py` describes a made-up Windows PC and stands in for
+`psutil`, `winreg` and the file system, so the script runs on any platform and
+nothing from your machine ends up in a picture:
+
+```bash
+uv run python scripts/screenshots.py
+```
+
 ## The read-only principle
 
 The scanners are **read-only by design**. When adding a scanner, report findings
